@@ -87,7 +87,7 @@ def depthFirstSearch(problem):
     # print("Is the start a goal?", problem.isGoalState(problem.getStartState()))
     # print("Start's successors:", problem.getSuccessors(problem.getStartState()))
 
-    # Data structure to store search tree
+    # Stack data structure to store search tree
     s = util.Stack()
     s.push((problem.getStartState(), [])) # Tuple of (state->tuple, path -> list)
 
@@ -106,98 +106,47 @@ def depthFirstSearch(problem):
                 s.push((successor[0], newPath))
 
 
-
-
-
-    # initalize the stack
-
-
-
-
-
-
-    # s = util.Stack() # Stack used for popping the last entry in the graph every loop
-    # positionToPath = {} # A map used to correlate position to the path it took to get to that position, since every node is visited once. (4, 5) -> ['West', 'South', ...]
-
-    # # Add initial position
-    # s.push(problem.getStartState())
-    # positionToPath.update({problem.getStartState():[]})
-
-    # # Start the loop
-    # while not s.isEmpty():
-    #     position = s.pop()
-    #     # print(position)
-    #     successors = problem.getSuccessors(position) # List of truples [ ((state-x, state-y), Direction, Cost), ...]
-    #     previousPath = positionToPath.get(position, [])
-
-    #     for successor in successors:
-    #         if successor[0] in positionToPath: continue # Already visited position, skip
-
-    #         newPath = previousPath + [successor[1]] # Take previous path ['North', 'West'] an append the new direction 'South' = ['North', 'West', 'South'] 
-
-    #         if problem.isGoalState(successor[0]):
-    #             return newPath # This is what we're searching for the set of instructions to get to the goal state ['South', 'West', 'North' ...]
-    #         positionToPath.update({successor[0]:newPath}) # Add new position and path to dicitonary
-    #         s.push(successor[0]) # Add new position to stack
-
-
 def breadthFirstSearch(problem):
     """Search the shallowest nodes in the search tree first."""
+    # Data structure to store search tree
     que = util.Queue()
-    positionToPath = {}
-    startState = problem.getStartState()
+    que.push((problem.getStartState(), [])) # Tuple of (state->tuple, path -> list)
 
-    positionToPath.update({startState:[]})
-    que.push(startState)
+    # Visisted hashset
+    v = set()
 
-    while not que.isEmpty():
-        # Primary difference between BFS & DFS is the dta structure and what "side" it pops from - left or right.
-        position = que.pop() 
-        previousPath = positionToPath[position]
-        # print("Position: " + str(position))
-        # print("Prev: " + str(previousPath))
-        # time.sleep(5)
-        successors = problem.getSuccessors(position)
+    while que.isEmpty() == False: # If it's empty stop the loop
+        currentState, currentPath = que.pop()
+        if currentState in v: continue
+        if problem.isGoalState(currentState): return currentPath
+        v.add(currentState)
 
-        for successor in successors:
-            if successor[0] in positionToPath: continue
-
-            newPath = previousPath + [successor[1]] # Take previous path ['North', 'West'] an append the new direction 'South' = ['North', 'West', 'South'] 
-
-            if problem.isGoalState(successor[0]):
-                return newPath # This is what we're searching for the set of instructions to get to the goal state ['South', 'West', 'North' ...]
-            positionToPath.update({successor[0] : newPath}) # Add new position and path to dicitonary
-            que.push(successor[0]) # Add new position to stack
+        for successor in problem.getSuccessors(currentState):
+            if successor not in v:
+                newPath = currentPath + [successor[1]]
+                que.push((successor[0], newPath))
+                
 
 def uniformCostSearch(problem):
     """Search the node of least total cost first."""
     pq = util.PriorityQueue()
-    positionToPath = {}
-    positionToCost = {}
-    startState = problem.getStartState()
-    
-    pq.push(startState, 0)
-    positionToCost.update({startState:0})
-    positionToPath.update({startState:[]})
+    pq.push((problem.getStartState(), [], 0), 0) # Tuple of (state->tuple, path -> list, cost -> int)
 
-    while not pq.isEmpty():
-        position = pq.pop()
-        previousPath = positionToPath.get(position)
-        previousCost = positionToCost.get(position)
-        successors = problem.getSuccessors(position)
-        for successor in successors:
-            if successor[0] in positionToPath: continue 
-            newPath = previousPath + [successor[1]]
-            newCost = previousCost + successor[2]
+    # Visisted hashset
+    v = set()
 
-            if problem.isGoalState(successor[0]):
-                return newPath
-            
-            positionToCost.update({successor[0] : newCost})
-            positionToPath.update({successor[0] : newPath}) # Add new position and path to dicitonary
-            
-            pq.push(successor[0], newCost)
-    util.raiseNotDefined()
+    while pq.isEmpty() == False: # If it's empty stop the loop
+        currentState, currentPath, currentCost = pq.pop()
+        if currentState in v: continue
+        if problem.isGoalState(currentState): return currentPath
+        v.add(currentState)
+
+        for successor in problem.getSuccessors(currentState):
+            if successor[0] not in v:
+                newCost = currentCost + successor[2]
+                newPath = currentPath + [successor[1]]
+                pq.push((successor[0], newPath, newCost), newCost)
+
 
 def nullHeuristic(state, problem=None):
     """
@@ -209,34 +158,27 @@ def nullHeuristic(state, problem=None):
 
 def aStarSearch(problem, heuristic=nullHeuristic):
     """Search the node that has the lowest combined cost and heuristic first."""
-    "*** YOUR CODE HERE ***"
+
     pq = util.PriorityQueue()
-    positionToPath = {}
-    positionToCost = {}
-    startState = problem.getStartState()
-    
-    pq.push(startState, 0)
-    positionToCost.update({startState:(0+heuristic(startState, problem))})
-    positionToPath.update({startState:[]})
+    start = problem.getStartState()
+    startHeuristic = heuristic(start, problem)
+    pq.push((start, [], 0 ), 0 + startHeuristic) # Tuple of (state->tuple, path -> list, cost -> int)
 
-    while not pq.isEmpty():
-        position = pq.pop()
-        previousPath = positionToPath.get(position)
-        previousCost = positionToCost.get(position)
-        successors = problem.getSuccessors(position)
-        for successor in successors:
-            if successor[0] in positionToPath: continue 
-            newPath = previousPath + [successor[1]]
-            fx = previousCost + successor[2] + heuristic(successor[0],problem) # Really the only change from UCS is this. fx = g(x) + h(x) where g is the cost and h is the heuristic
+    # Visisted hashset
+    v = set()
 
-            if problem.isGoalState(successor[0]):
-                return newPath
-            
-            positionToCost.update({successor[0] : fx})
-            positionToPath.update({successor[0] : newPath}) # Add new position and path to dicitonary
-            
-            pq.push(successor[0], fx)
-    
+    while pq.isEmpty() == False: # If it's empty stop the loop
+        currentState, currentPath, currentCost = pq.pop()
+        if currentState in v: continue
+        if problem.isGoalState(currentState): return currentPath
+        v.add(currentState)
+
+        for successor in problem.getSuccessors(currentState):
+            if successor[0] not in v: # If node already added, don't add it.
+                newCost = currentCost + successor[2]
+                newPath = currentPath + [successor[1]]
+                fx = newCost + heuristic(successor[0], problem) # f(x)=g(x)+h(x) where g is cost and h is the heuristic
+                pq.push((successor[0], newPath, newCost), fx)
 
 
 # Abbreviations

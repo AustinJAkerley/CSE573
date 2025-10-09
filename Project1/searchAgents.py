@@ -262,10 +262,6 @@ def euclideanHeuristic(position, problem, info={}):
     xy2 = problem.goal
     return ( (xy1[0] - xy2[0]) ** 2 + (xy1[1] - xy2[1]) ** 2 ) ** 0.5
 
-#####################################################
-# This portion is incomplete.  Time to write code!  #
-#####################################################
-
 class CornersProblem(search.SearchProblem):
     """
     This search problem finds paths through all four corners of a layout.
@@ -285,15 +281,13 @@ class CornersProblem(search.SearchProblem):
             if not startingGameState.hasFood(*corner):
                 print('Warning: no food in corner ' + str(corner))
         self._expanded = 0 # DO NOT CHANGE; Number of search nodes expanded
-        # Please add any code here which you would like to use
-        # in initializing the problem
+       
         self.startingGameState = startingGameState
         self.cornerEncoding = {}
         i = 1
         for c in self.corners:
             self.cornerEncoding[c] = str(i) 
             i = i + 1 
-        "*** YOUR CODE HERE ***"
 
     def getStartState(self):
         """
@@ -354,6 +348,35 @@ class CornersProblem(search.SearchProblem):
             if self.walls[x][y]: return 999999
         return len(actions)
 
+def minDistanceToAllCorners(start, unvisitedCorners):
+    # Base Case
+    if unvisitedCorners == []:
+        return 0
+    
+    # Recursive case
+    minTotalDistance = float("inf")
+    for i, corner in enumerate(unvisitedCorners):
+        d2Corner = abs(start[0] - corner[0]) + abs(start[1] - corner[1])
+        remainingCorners = unvisitedCorners[:i] + unvisitedCorners[i+1:]
+        total = d2Corner + minDistanceToAllCorners(corner, remainingCorners) # Recursion until we have no corners left over
+        if total < minTotalDistance: minTotalDistance = total 
+
+    return minTotalDistance
+
+def minMazeDistanceToAllCorners(start, unvisitedCorners, gameState):
+    # Base Case
+    if unvisitedCorners == []:
+        return 0
+    
+    # Recursive case
+    minTotalDistance = float("inf")
+    for i, corner in enumerate(unvisitedCorners):
+        d2Corner = mazeDistance(start, corner, gameState) # Distance to corner
+        remainingCorners = unvisitedCorners[:i] + unvisitedCorners[i+1:]
+        total = d2Corner + minMazeDistanceToAllCorners(corner, remainingCorners, gameState) # Recursion until we have no corners left over
+        if total < minTotalDistance: minTotalDistance = total
+
+    return minTotalDistance
 
 def cornersHeuristic(state, problem):
     """
@@ -381,13 +404,14 @@ def cornersHeuristic(state, problem):
     # Calculate manhattan distance between current position and all unvisited corners
     maxH = 0
     for corner in unvisitedCorners:
-        h = abs(state[0][0] - corner[0]) + abs(state[0][1] - corner[1]) # Manhattan 1452 nodes
+        # h = abs(state[0][0] - corner[0]) + abs(state[0][1] - corner[1]) # Manhattan 1452 nodes
         # h = ( (state[0][0] - corner[0]) ** 2 + (state[0][1] - corner[1]) ** 2 ) ** 0.5 # Euclidean 1418 nodes
         # h = mazeDistance(state[0], corner, problem.startingGameState) # 1444 nodes
+        h = minDistanceToAllCorners(state[0], unvisitedCorners) # 950 nodes
+        # h = minMazeDistanceToAllCorners(state[0], unvisitedCorners, problem.startingGameState) # 246 nodes, but it takes forever...... So probably not a good runtime.
         if h > maxH: maxH = h
 
     return maxH
-    # return 0
 
 class AStarCornersAgent(SearchAgent):
     "A SearchAgent for FoodSearchProblem using A* and your foodHeuristic"
@@ -481,11 +505,13 @@ def foodHeuristic(state, problem):
     """
     position, foodGrid = state
     maxH = float('-inf')
+    if problem.isGoalState(state):
+        return 0
+
     for food in foodGrid.asList():
         mazeD = mazeDistance(position, food, problem.startingGameState)
         maxH = mazeD if mazeD >  maxH else maxH
     return maxH
-    #return 0
 
 class ClosestDotSearchAgent(SearchAgent):
     "Search for all food using a sequence of searches"
