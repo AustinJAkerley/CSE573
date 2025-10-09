@@ -33,7 +33,7 @@ description for details.
 
 Good luck and happy searching!
 """
-
+from itertools import combinations
 from game import Directions
 from game import Agent
 from game import Actions
@@ -287,6 +287,12 @@ class CornersProblem(search.SearchProblem):
         self._expanded = 0 # DO NOT CHANGE; Number of search nodes expanded
         # Please add any code here which you would like to use
         # in initializing the problem
+        self.startingGameState = startingGameState
+        self.cornerEncoding = {}
+        i = 1
+        for c in self.corners:
+            self.cornerEncoding[c] = str(i) 
+            i = i + 1 
         "*** YOUR CODE HERE ***"
 
     def getStartState(self):
@@ -294,15 +300,13 @@ class CornersProblem(search.SearchProblem):
         Returns the start state (in your state space, not the full Pacman state
         space)
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        return (self.startingPosition, "")
 
     def isGoalState(self, state):
         """
         Returns whether this search state is a goal state of the problem.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        return len(state[1]) == 4 #  state -> ((x,y), "1234")
 
     def getSuccessors(self, state):
         """
@@ -315,16 +319,24 @@ class CornersProblem(search.SearchProblem):
             is the incremental cost of expanding to that successor
         """
 
+        currentPosition = state[0] # state -> ((x,y), "1234")
         successors = []
         for action in [Directions.NORTH, Directions.SOUTH, Directions.EAST, Directions.WEST]:
             # Add a successor state to the successor list if the action is legal
             # Here's a code snippet for figuring out whether a new position hits a wall:
-            #   x,y = currentPosition
-            #   dx, dy = Actions.directionToVector(action)
-            #   nextx, nexty = int(x + dx), int(y + dy)
-            #   hitsWall = self.walls[nextx][nexty]
+            x,y = currentPosition
+            dx, dy = Actions.directionToVector(action)
+            nextx, nexty = int(x + dx), int(y + dy)
+            nextPosition = (nextx, nexty)
+            hitsWall = self.walls[nextx][nexty]
+            cornersVisited = state[1]
+            if not hitsWall: 
+                if nextPosition in self.corners:
+                    num = self.cornerEncoding.get(nextPosition)
+                    if num not in cornersVisited:
+                        cornersVisited = cornersVisited + num # String concat
 
-            "*** YOUR CODE HERE ***"
+                successors.append( ( (nextPosition, cornersVisited), action, 1 ) )
 
         self._expanded += 1 # DO NOT CHANGE
         return successors
@@ -356,11 +368,26 @@ def cornersHeuristic(state, problem):
     shortest path from the state to a goal of the problem; i.e.  it should be
     admissible (as well as consistent).
     """
-    corners = problem.corners # These are the corner coordinates
-    walls = problem.walls # These are the walls of the maze, as a Grid (game.py)
+    # print(str(state))
+    # state -> ((x,y), "1234")
+    # problem -> CornersProblem object
+    # Needs to be lower than the actions to visit all 4 corners.
+    # Maybe the best hueristic would be to take the min of the manhattan distance to any of the corners that haven't been visited
+    unvisitedCorners = []
+    # Grab all corners that haven't been visited
+    for corner in problem.corners:
+        if problem.cornerEncoding[corner] not in state[1]:
+            unvisitedCorners.append(corner)
+    # Calculate manhattan distance between current position and all unvisited corners
+    maxH = 0
+    for corner in unvisitedCorners:
+        h = abs(state[0][0] - corner[0]) + abs(state[0][1] - corner[1]) # Manhattan 1452 nodes
+        # h = ( (state[0][0] - corner[0]) ** 2 + (state[0][1] - corner[1]) ** 2 ) ** 0.5 # Euclidean 1418 nodes
+        # h = mazeDistance(state[0], corner, problem.startingGameState) # 1444 nodes
+        if h > maxH: maxH = h
 
-    "*** YOUR CODE HERE ***"
-    return 0 # Default to trivial solution
+    return maxH
+    # return 0
 
 class AStarCornersAgent(SearchAgent):
     "A SearchAgent for FoodSearchProblem using A* and your foodHeuristic"
@@ -453,8 +480,12 @@ def foodHeuristic(state, problem):
     problem.heuristicInfo['wallCount']
     """
     position, foodGrid = state
-    "*** YOUR CODE HERE ***"
-    return 0
+    maxH = float('-inf')
+    for food in foodGrid.asList():
+        mazeD = mazeDistance(position, food, problem.startingGameState)
+        maxH = mazeD if mazeD >  maxH else maxH
+    return maxH
+    #return 0
 
 class ClosestDotSearchAgent(SearchAgent):
     "Search for all food using a sequence of searches"
@@ -480,13 +511,11 @@ class ClosestDotSearchAgent(SearchAgent):
         """
         # Here are some useful elements of the startState
         startPosition = gameState.getPacmanPosition()
-        food = gameState.getFood()
+        foodGrid = gameState.getFood().asList()
         walls = gameState.getWalls()
         problem = AnyFoodSearchProblem(gameState)
-
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
-
+        return search.breadthFirstSearch(problem)
+        
 class AnyFoodSearchProblem(PositionSearchProblem):
     """
     A search problem for finding a path to any food.
@@ -519,8 +548,7 @@ class AnyFoodSearchProblem(PositionSearchProblem):
         complete the problem definition.
         """
         x,y = state
-
-        "*** YOUR CODE HERE ***"
+        return self.food[x][y]
         util.raiseNotDefined()
 
 def mazeDistance(point1, point2, gameState):

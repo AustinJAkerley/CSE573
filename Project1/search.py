@@ -83,10 +83,9 @@ def depthFirstSearch(problem):
     understand the search problem that is being passed in:
     """
 
-    print("Start:", problem.getStartState())
-    print("Is the start a goal?", problem.isGoalState(problem.getStartState()))
-    print("Start's successors:", problem.getSuccessors(problem.getStartState()))
-    "*** YOUR CODE HERE ***"
+    # print("Start:", problem.getStartState())
+    # print("Is the start a goal?", problem.isGoalState(problem.getStartState()))
+    # print("Start's successors:", problem.getSuccessors(problem.getStartState()))
     s = util.Stack() # Stack used for popping the last entry in the graph every loop
     positionToPath = {} # A map used to correlate position to the path it took to get to that position, since every node is visited once. (4, 5) -> ['West', 'South', ...]
 
@@ -110,12 +109,10 @@ def depthFirstSearch(problem):
                 return newPath # This is what we're searching for the set of instructions to get to the goal state ['South', 'West', 'North' ...]
             positionToPath.update({successor[0]:newPath}) # Add new position and path to dicitonary
             s.push(successor[0]) # Add new position to stack
-        
-    util.raiseNotDefined()
+
 
 def breadthFirstSearch(problem):
     """Search the shallowest nodes in the search tree first."""
-    "*** YOUR CODE HERE ***"
     que = util.Queue()
     positionToPath = {}
     startState = problem.getStartState()
@@ -141,11 +138,9 @@ def breadthFirstSearch(problem):
                 return newPath # This is what we're searching for the set of instructions to get to the goal state ['South', 'West', 'North' ...]
             positionToPath.update({successor[0] : newPath}) # Add new position and path to dicitonary
             que.push(successor[0]) # Add new position to stack
-    util.raiseNotDefined()
 
 def uniformCostSearch(problem):
     """Search the node of least total cost first."""
-    "*** YOUR CODE HERE ***"
     pq = util.PriorityQueue()
     positionToPath = {}
     positionToCost = {}
@@ -168,8 +163,8 @@ def uniformCostSearch(problem):
             if problem.isGoalState(successor[0]):
                 return newPath
             
-            positionToPath.update({successor[0] : newPath}) # Add new position and path to dicitonary
             positionToCost.update({successor[0] : newCost})
+            positionToPath.update({successor[0] : newPath}) # Add new position and path to dicitonary
             
             pq.push(successor[0], newCost)
     util.raiseNotDefined()
@@ -185,7 +180,33 @@ def nullHeuristic(state, problem=None):
 def aStarSearch(problem, heuristic=nullHeuristic):
     """Search the node that has the lowest combined cost and heuristic first."""
     "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    pq = util.PriorityQueue()
+    positionToPath = {}
+    positionToCost = {}
+    startState = problem.getStartState()
+    
+    pq.push(startState, 0)
+    positionToCost.update({startState:(0+heuristic(startState, problem))})
+    positionToPath.update({startState:[]})
+
+    while not pq.isEmpty():
+        position = pq.pop()
+        previousPath = positionToPath.get(position)
+        previousCost = positionToCost.get(position)
+        successors = problem.getSuccessors(position)
+        for successor in successors:
+            if successor[0] in positionToPath: continue 
+            newPath = previousPath + [successor[1]]
+            fx = previousCost + successor[2] + heuristic(successor[0],problem) # Really the only change from UCS is this. fx = g(x) + h(x) where g is the cost and h is the heuristic
+
+            if problem.isGoalState(successor[0]):
+                return newPath
+            
+            positionToCost.update({successor[0] : fx})
+            positionToPath.update({successor[0] : newPath}) # Add new position and path to dicitonary
+            
+            pq.push(successor[0], fx)
+    
 
 
 # Abbreviations
