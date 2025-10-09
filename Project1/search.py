@@ -86,29 +86,59 @@ def depthFirstSearch(problem):
     # print("Start:", problem.getStartState())
     # print("Is the start a goal?", problem.isGoalState(problem.getStartState()))
     # print("Start's successors:", problem.getSuccessors(problem.getStartState()))
-    s = util.Stack() # Stack used for popping the last entry in the graph every loop
-    positionToPath = {} # A map used to correlate position to the path it took to get to that position, since every node is visited once. (4, 5) -> ['West', 'South', ...]
 
-    # Add initial position
-    s.push(problem.getStartState())
-    positionToPath.update({problem.getStartState():[]})
+    # Data structure to store search tree
+    s = util.Stack()
+    s.push((problem.getStartState(), [])) # Tuple of (state->tuple, path -> list)
 
-    # Start the loop
-    while not s.isEmpty():
-        position = s.pop()
-        # print(position)
-        successors = problem.getSuccessors(position) # List of truples [ ((state-x, state-y), Direction, Cost), ...]
-        previousPath = positionToPath.get(position, [])
+    # Visisted hashset
+    v = set()
 
-        for successor in successors:
-            if successor[0] in positionToPath: continue # Already visited position, skip
+    while s.isEmpty() == False: # If it's empty stop the loop
+        currentState, currentPath = s.pop()
+        if currentState in v: continue
+        if problem.isGoalState(currentState): return currentPath
+        v.add(currentState)
 
-            newPath = previousPath + [successor[1]] # Take previous path ['North', 'West'] an append the new direction 'South' = ['North', 'West', 'South'] 
+        for successor in problem.getSuccessors(currentState):
+            if successor not in v:
+                newPath = currentPath + [successor[1]]
+                s.push((successor[0], newPath))
 
-            if problem.isGoalState(successor[0]):
-                return newPath # This is what we're searching for the set of instructions to get to the goal state ['South', 'West', 'North' ...]
-            positionToPath.update({successor[0]:newPath}) # Add new position and path to dicitonary
-            s.push(successor[0]) # Add new position to stack
+
+
+
+
+    # initalize the stack
+
+
+
+
+
+
+    # s = util.Stack() # Stack used for popping the last entry in the graph every loop
+    # positionToPath = {} # A map used to correlate position to the path it took to get to that position, since every node is visited once. (4, 5) -> ['West', 'South', ...]
+
+    # # Add initial position
+    # s.push(problem.getStartState())
+    # positionToPath.update({problem.getStartState():[]})
+
+    # # Start the loop
+    # while not s.isEmpty():
+    #     position = s.pop()
+    #     # print(position)
+    #     successors = problem.getSuccessors(position) # List of truples [ ((state-x, state-y), Direction, Cost), ...]
+    #     previousPath = positionToPath.get(position, [])
+
+    #     for successor in successors:
+    #         if successor[0] in positionToPath: continue # Already visited position, skip
+
+    #         newPath = previousPath + [successor[1]] # Take previous path ['North', 'West'] an append the new direction 'South' = ['North', 'West', 'South'] 
+
+    #         if problem.isGoalState(successor[0]):
+    #             return newPath # This is what we're searching for the set of instructions to get to the goal state ['South', 'West', 'North' ...]
+    #         positionToPath.update({successor[0]:newPath}) # Add new position and path to dicitonary
+    #         s.push(successor[0]) # Add new position to stack
 
 
 def breadthFirstSearch(problem):
